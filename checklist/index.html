@@ -254,6 +254,34 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
 .case-memo-label{font-size:11px;color:#475569;font-weight:600;margin-bottom:4px;display:block;}
 .case-memo-input{width:100%;font-size:11px;font-family:inherit;border:1px solid #E2E8F0;border-radius:5px;padding:5px 8px;background:#fff;resize:vertical;min-height:36px;outline:none;color:#334155;transition:border-color .15s;}
 .case-memo-input:focus{border-color:#2563EB;}
+#case-memo-panel{max-height:46vh;overflow-y:auto;}
+.note-guide{display:block;font-weight:400;font-size:10px;color:#64748B;margin-top:2px;}
+.note-add{display:flex;gap:6px;align-items:stretch;}
+.note-add .case-memo-input{flex:1;}
+.note-add-btn{background:#2563EB;border:none;color:#fff;padding:0 16px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;}
+.note-add-btn:disabled{background:#CBD5E1;cursor:default;}
+.note-wait-hint{font-size:10px;color:#C2410C;margin-top:4px;}
+.wait-note-guide{font-size:10px;color:#92400E;margin-top:8px;}
+.note-list{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+.note-empty{font-size:10px;color:#94A3B8;}
+.note-item{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid #E2E8F0;border-radius:6px;padding:5px 8px;}
+.note-item.shown{border-color:#F59E0B;background:#FFFBEB;}
+.note-item.done{background:#F8FAFC;}
+.note-item.done .note-text{color:#94A3B8;text-decoration:line-through;}
+.note-item.done .note-head{color:#94A3B8;}
+.note-pin{border:none;background:none;cursor:pointer;font-size:13px;padding:0;line-height:1.4;filter:grayscale(1);opacity:.3;}
+.note-pin.on{filter:none;opacity:1;}
+.note-pin:hover{opacity:.8;}
+.note-body{flex:1;min-width:0;}
+.note-head{font-size:10px;color:#64748B;font-weight:700;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.note-tag{font-size:9px;font-weight:700;padding:0 5px;border-radius:6px;background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;}
+.note-tag.shown{background:#FEF3C7;color:#92400E;border-color:#FDE68A;}
+.note-text{font-size:11px;color:#334155;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin-top:1px;}
+.note-acts{display:flex;gap:2px;align-items:center;flex-shrink:0;}
+.note-done{font-size:10px;font-family:inherit;border:1px solid #CBD5E1;background:#fff;color:#475569;border-radius:4px;padding:1px 7px;cursor:pointer;white-space:nowrap;}
+.note-done.on{background:#F0FDF4;color:#15803D;border-color:#86EFAC;font-weight:700;}
+.note-ic{border:none;background:none;cursor:pointer;font-size:11px;padding:1px 3px;opacity:.45;}
+.note-ic:hover{opacity:1;}
 
 /* タスク個別メモ */
 .task-memo-wrap{padding:4px 10px 6px 47px;background:#FAFAFA;border-top:1px solid #F1F5F9;}
@@ -359,10 +387,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
       <div id="wait-panel" style="display:none;">
         <div class="wait-panel-title">⏳ 待ち中の内容</div>
         <div class="wait-checks" id="wait-checks"></div>
-        <div class="wait-note">
-          <label>メモ（何を待っているか具体的に）</label>
-          <textarea id="wait-memo" placeholder="例：○○様からの出勤簿が未着" oninput="saveWaitMemo(this.value)"></textarea>
-        </div>
+        <div class="wait-note-guide">何を待っているかの具体的な内容は、下の「📝 案件メモ」に追加してください（⏳待ちの印が付き、一覧にも出ます）。</div>
         <div class="remind-box">
           <span class="remind-label">📧 リマインド送信日：</span>
           <span id="remind-list" class="remind-list"></span>
@@ -415,8 +440,15 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
             <input type="month" id="proc-date2-edit-input" style="font-size:11px;font-family:inherit;border:1px solid #E2E8F0;border-radius:5px;padding:4px 8px;background:#fff;outline:none;color:#334155;" onchange="saveProcDate2(this.value)">
           </div>
         </div>
-        <label class="case-memo-label">📝 案件メモ（全体への備考）</label>
-        <textarea class="case-memo-input" id="case-memo-input" placeholder="例：申請期間：4/1〜4/30、担当医：〇〇病院" oninput="saveCaseMemo(this.value)"></textarea>
+        <label class="case-memo-label">📝 案件メモ（経緯・注意点・待っている内容）
+          <span class="note-guide">新しいことは「追加」で1行ずつ。一覧には 📌 を付けたメモ（なければ最新のメモ）が出ます。終わった内容は「済にする」。</span>
+        </label>
+        <div class="note-add">
+          <textarea class="case-memo-input" id="note-new" rows="2" placeholder="例：川越ハロワへ郵送済。戻り次第、調査書と一緒に送る" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();addNote();}"></textarea>
+          <button class="note-add-btn" id="note-add-btn" onclick="addNote()">追加</button>
+        </div>
+        <div id="note-wait-hint" class="note-wait-hint" style="display:none;">⏳ いまは「書類・情報待ち」なので、追加したメモには「待ち」の印が付きます。待ちが終わったら「済」にできます。</div>
+        <div id="note-list" class="note-list"></div>
       </div>
       <!-- チェックリスト本体 -->
       <div id="cl-body"></div>
@@ -1831,6 +1863,230 @@ function remindHtml(c) {
   const ago = days <= 0 ? '今日' : `${days}日前`;
   return `<div class="remind-row" title="リマインド送信日：${ds.join(', ')}">📧 リマインド ${shown}（${ds.length}回・最終${ago}）</div>`;
 }
+// ============================================================
+// 案件メモ（日付つき履歴）
+// case_notes = [{id, at, author, text, pinned, done, wait, legacy}]
+//   pinned : 一覧に表示する（1件だけ）
+//   done   : 済（グレー表示・一覧には出ない）
+//   wait   : 書類・情報待ちのあいだに書いたメモ
+//   legacy : 'case' / 'wait' … 移行前の案件メモ・待ちメモ
+// 一覧に出すのは「📌の1件」、なければ「済でない最新の1件」
+// ============================================================
+/* 移行前の案件メモ・待ちメモを履歴の形にする（移行SQLと同じルール） */
+function legacyNotes(r) {
+  // 画面で編集した後の値（caseMemo / waitMemo）を優先。case_memo は読み込み時の写しのため
+  const caseMemo = r.caseMemo !== undefined ? r.caseMemo : r.case_memo;
+  const waitMemo = r.waitMemo !== undefined ? r.waitMemo : r.wait_memo;
+  const out = [];
+  if (String(caseMemo || '').trim()) out.push({
+    id: 'legacy-case', at: r.created_at || '', author: '', text: String(caseMemo),
+    pinned: false, done: false, wait: false, legacy: 'case' });
+  if (String(waitMemo || '').trim()) out.push({
+    id: 'legacy-wait', at: r.updated_at || r.created_at || '', author: '', text: String(waitMemo),
+    pinned: false, done: (r.status || 'none') !== 'wait', wait: true, legacy: 'wait' });
+  return out;
+}
+/* DBの行からメモ履歴を取り出す。
+   case_notes が null（まだ移行していない行）のときだけ旧メモから作ります。
+   [] は「移行済みでメモが0件」なので、旧メモを復活させません。 */
+function notesFromRow(r) {
+  // 画面の案件データ（caseNotes）を優先。DBの行（case_notes）は読み込み時の写しのため
+  const raw = r.caseNotes !== undefined ? r.caseNotes : r.case_notes;
+  if (Array.isArray(raw)) return raw.filter(n => n && typeof n === 'object');
+  return legacyNotes(r);
+}
+function noteTime(n) { const t = Date.parse(n && n.at); return isNaN(t) ? 0 : t; }
+/* 新しい順（同じ時刻なら後から入れたものが上） */
+function sortedNotes(c) {
+  return (c.caseNotes || []).map((n, i) => ({ n, i }))
+    .sort((a, b) => (noteTime(b.n) - noteTime(a.n)) || (b.i - a.i))
+    .map(x => x.n);
+}
+function noteToShow(c) {
+  const list = sortedNotes(c);
+  return list.find(n => n.pinned && !n.done) || list.find(n => !n.done) || null;
+}
+function noteHead(n) {
+  if (n.legacy === 'case') return '移行前の案件メモ';
+  if (n.legacy === 'wait') return '移行前の待ちメモ';
+  const t = noteTime(n);
+  if (!t) return n.author || '';
+  const d = new Date(t);
+  return `${d.getMonth()+1}/${d.getDate()}` + (n.author ? ' ' + n.author : '');
+}
+/* 一覧カードに出すメモ */
+function noteCardHtml(c) {
+  const n = noteToShow(c);
+  if (!n) return '';
+  const others = (c.caseNotes || []).length - 1;
+  const isWait = n.wait && (c.status || 'none') === 'wait';
+  const st = isWait
+    ? 'color:#9A3412;background:#FFF7ED;border-left:3px solid #EA580C;'
+    : 'color:#92400E;background:#FEF3C7;border-left:3px solid #F59E0B;';
+  const mark = (n.pinned ? '📌 ' : '') + (n.wait ? '⏳ ' : '');
+  return `<div style="font-size:11px;font-weight:700;margin-top:8px;padding:5px 8px;border-radius:0 4px 4px 0;line-height:1.5;${st}">
+    <div style="font-size:10px;opacity:.85;">${mark}${esc(noteHead(n))}</div>
+    <div style="white-space:pre-wrap;overflow-wrap:anywhere;">${esc(n.text)}</div>
+    ${others > 0 ? `<div style="font-size:10px;font-weight:500;opacity:.7;margin-top:2px;">ほか履歴 ${others}件</div>` : ''}
+  </div>`;
+}
+/* 書いた人：今日「今日の担当」に記録した人 → いなければログインID */
+function currentAuthor(c) {
+  const log = (c && c.tantoLog) || [];
+  const last = log[log.length - 1];
+  if (last && last.date === new Date().toLocaleDateString('ja-JP') && last.name) return last.name;
+  const em = (typeof SR_AUTH !== 'undefined' && SR_AUTH.email) || '';
+  return em ? em.split('@')[0] : '';
+}
+function newNoteId() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* メモ履歴の変更は、直前にDBの最新を読み直してから反映します。
+   同時に2人が書いても、片方のメモが消えないようにするためです。 */
+/* 読み直してから書き込むまでの間に別の人が保存していたら（updated_at が変わっていたら）、
+   読み直してやり直します（最大3回）。 */
+async function mutateNotes(c, fn) {
+  const fail = () => {
+    setSyncStatus('⚠️ 保存失敗');
+    toast('⚠️ メモを保存できませんでした。もう一度お試しください');
+    return false;
+  };
+  let next = null, saved = false;
+  for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+    let row;
+    try {
+      const r = await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${c.id}&select=case_notes,case_memo,wait_memo,status,created_at,updated_at`, { headers: SB_HEADERS });
+      if (!r.ok) throw new Error(await r.text());
+      const rows = await r.json();
+      if (!rows.length) throw new Error('案件がDBにありません');
+      row = rows[0];
+    } catch (e) {
+      console.error('mutateNotes(読み込み)', e);
+      return fail();
+    }
+    next = fn(JSON.parse(JSON.stringify(notesFromRow(row))));
+    const guard = (row.updated_at === null || row.updated_at === undefined)
+      ? '&updated_at=is.null'
+      : '&updated_at=eq.' + encodeURIComponent(row.updated_at);
+    try {
+      const r = await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${c.id}${guard}`, {
+        method: 'PATCH',
+        headers: { ...SB_HEADERS, 'Prefer': 'return=representation' },
+        body: JSON.stringify({ case_notes: next, updated_at: new Date().toISOString() })
+      });
+      if (!r.ok) throw new Error(await r.text());
+      const upd = await r.json();
+      saved = Array.isArray(upd) && upd.length > 0;   // 0件 ＝ その間に誰かが保存した → やり直し
+    } catch (e) {
+      console.error('mutateNotes(書き込み)', e);
+      return fail();
+    }
+  }
+  if (!saved) return fail();
+  c.caseNotes = next;
+  c.case_notes = next;
+  // 保存中に自動同期で案件データが入れ替わっていても、画面に反映する
+  const cur = cases.find(x => x.id === c.id);
+  if (cur && cur !== c) { cur.caseNotes = next; cur.case_notes = next; }
+  localStorage.setItem(LS_KEY, JSON.stringify(cases));
+  _lastSync = Date.now();
+  setSyncStatus('☁️ 保存済');
+  return true;
+}
+
+async function addNote() {
+  const c = cases.find(x => x.id === currentId);
+  if (!c) return;
+  const el = document.getElementById('note-new');
+  const text = (el.value || '').trim();
+  if (!text) { toast('メモを入力してください'); el.focus(); return; }
+  const note = { id: newNoteId(), at: new Date().toISOString(), author: currentAuthor(c),
+    text, pinned: false, done: false, wait: (c.status || 'none') === 'wait' };
+  const btn = document.getElementById('note-add-btn');
+  btn.disabled = true;
+  const ok = await mutateNotes(c, list => list.concat(note));
+  btn.disabled = false;
+  if (!ok) return;
+  el.value = '';
+  renderChecklist(); renderSidebar();
+  toast(note.wait ? '⏳ 待ちのメモとして記録しました' : '📝 メモを記録しました');
+}
+async function togglePinNote(nid) {
+  const c = cases.find(x => x.id === currentId);
+  if (!c) return;
+  const ok = await mutateNotes(c, list => {
+    const t = list.find(n => n.id === nid);
+    if (!t) return list;
+    const on = !t.pinned;
+    list.forEach(n => { n.pinned = false; });
+    t.pinned = on;
+    if (on) t.done = false;
+    return list;
+  });
+  if (ok) renderChecklist();
+}
+async function toggleDoneNote(nid) {
+  const c = cases.find(x => x.id === currentId);
+  if (!c) return;
+  const ok = await mutateNotes(c, list => {
+    const t = list.find(n => n.id === nid);
+    if (t) { t.done = !t.done; if (t.done) t.pinned = false; }
+    return list;
+  });
+  if (ok) renderChecklist();
+}
+async function editNote(nid) {
+  const c = cases.find(x => x.id === currentId);
+  if (!c) return;
+  const cur = (c.caseNotes || []).find(n => n.id === nid);
+  if (!cur) return;
+  const v = prompt('メモを修正します（日付と書いた人はそのままです）', cur.text);
+  if (v === null) return;
+  const text = v.trim();
+  if (!text) { toast('空のメモにはできません。不要なら削除してください'); return; }
+  const ok = await mutateNotes(c, list => { const t = list.find(n => n.id === nid); if (t) t.text = text; return list; });
+  if (ok) renderChecklist();
+}
+async function deleteNote(nid) {
+  const c = cases.find(x => x.id === currentId);
+  if (!c) return;
+  if (!confirm('このメモを削除しますか？\n終わった内容なら、削除ではなく「済」にすると経緯が残ります。')) return;
+  const ok = await mutateNotes(c, list => list.filter(n => n.id !== nid));
+  if (ok) renderChecklist();
+}
+/* チェックリスト画面の履歴一覧 */
+function renderNotes(c) {
+  const box = document.getElementById('note-list');
+  if (!box) return;
+  const isWait = (c.status || 'none') === 'wait';
+  document.getElementById('note-wait-hint').style.display = isWait ? '' : 'none';
+  const list = sortedNotes(c);
+  const showId = (noteToShow(c) || {}).id;
+  if (!list.length) { box.innerHTML = '<div class="note-empty">まだメモはありません</div>'; return; }
+  box.innerHTML = list.map(n => `
+    <div class="note-item${n.done ? ' done' : ''}${n.id === showId ? ' shown' : ''}">
+      <button class="note-pin${n.pinned ? ' on' : ''}" title="${n.pinned ? '一覧への固定をやめる' : '一覧にこのメモを表示する'}" onclick="togglePinNote(${esc(JSON.stringify(String(n.id)))})">📌</button>
+      <div class="note-body">
+        <div class="note-head">${esc(noteHead(n))}${n.wait ? '<span class="note-tag">⏳待ち</span>' : ''}${n.id === showId ? '<span class="note-tag shown">一覧に表示中</span>' : ''}</div>
+        <div class="note-text">${esc(n.text)}</div>
+      </div>
+      <div class="note-acts">
+        <button class="note-done${n.done ? ' on' : ''}" onclick="toggleDoneNote(${esc(JSON.stringify(String(n.id)))})">${n.done ? '✓ 済' : '済にする'}</button>
+        <button class="note-ic" title="修正" onclick="editNote(${esc(JSON.stringify(String(n.id)))})">✏️</button>
+        <button class="note-ic" title="削除" onclick="deleteNote(${esc(JSON.stringify(String(n.id)))})">🗑</button>
+      </div>
+    </div>`).join('');
+}
+/* 書類・情報待ちから別のステータスへ移ったとき、待ちメモを済にするか聞く */
+async function afterStatusChange(c, prev) {
+  if (prev !== 'wait' || (c.status || 'none') === 'wait') return;
+  const open = (c.caseNotes || []).filter(n => n.wait && !n.done);
+  if (!open.length) return;
+  if (!confirm(`「書類・情報待ち」が終わりました。\n⏳待ちのメモ ${open.length}件を「済」にしますか？\n（消えずに履歴に残ります）`)) return;
+  const ids = new Set(open.map(n => n.id));
+  const ok = await mutateNotes(c, list => { list.forEach(n => { if (ids.has(n.id)) { n.done = true; n.pinned = false; } }); return list; });
+  if (ok) toast('✅ 待ちのメモを済にしました');
+}
+
 function allTasks(c) {
   const p = gp(c);
   let sections = (p.isRousai && c.rousaiShoshiki && c.rousaiShoshiki.length > 0)
@@ -1854,38 +2110,44 @@ function today() { return new Date().toLocaleDateString('ja-JP',{year:'numeric',
 // ============================================================
 // Supabaseとの同期
 // ============================================================
+/* DBの1行 → 画面で使う案件データ。読み込み・自動同期・新規作成で共通に使います */
+function rowToCase(r) {
+  return {
+    ...r,
+    id: String(r.id),
+    checks: r.checks || {},
+    waitFlags: r.wait_flags || {},
+    waitMemo: r.wait_memo || '',
+    tantoLog: r.tanto_log || [],
+    rousaiShoshiki: r.rousai_shoshiki || [],
+    caseMemo: r.case_memo || '',
+    caseNotes: notesFromRow(r),
+    taskMemos: r.task_memos || {},
+    round: r.round || '',
+    freeName: r.free_name || '',
+    procDate: r.proc_date || '',
+    procDate2: r.proc_date2 || '',
+    hasFuyo: r.ha_fuyo !== false,
+    hasCalc: (r.has_calc === true || r.has_calc === false) ? r.has_calc : null,
+    hasTsukihen: (r.has_tsukihen === true || r.has_tsukihen === false) ? r.has_tsukihen : null,
+    hasOver70: (r.has_over70 === true || r.has_over70 === false) ? r.has_over70 : null,
+    hasShaho: r.has_shaho !== false,
+    hasKoyo: r.has_koyo !== false,
+    hasRisho: (r.has_rishokuhyo === true || r.has_rishokuhyo === false) ? r.has_rishokuhyo : null,
+    remindDates: Array.isArray(r.remind_dates) ? r.remind_dates : [],
+    freeLabels: r.free_labels || {},
+  };
+}
+
 async function loadData() {
   setSyncStatus('🔄 読み込み中...');
   const rows = await sbGet();
   if (rows === null) {
     setSyncStatus('❌ 接続失敗（ローカルで動作中）');
     const local = localStorage.getItem(LS_KEY);
-    if (local) cases = JSON.parse(local);
+    if (local) cases = JSON.parse(local).map(c => ({ ...c, caseNotes: notesFromRow(c) }));
   } else {
-    cases = rows.map(r => ({
-      ...r,
-      id: String(r.id),
-      checks: r.checks || {},
-      waitFlags: r.wait_flags || {},
-      waitMemo: r.wait_memo || '',
-      tantoLog: r.tanto_log || [],
-      rousaiShoshiki: r.rousai_shoshiki || [],
-      caseMemo: r.case_memo || '',
-      taskMemos: r.task_memos || {},
-      round: r.round || '',
-      freeName: r.free_name || '',
-      procDate: r.proc_date || '',
-      procDate2: r.proc_date2 || '',
-      hasFuyo: r.ha_fuyo !== false,
-      hasCalc: r.has_calc !== null ? r.has_calc : null,
-      hasTsukihen: r.has_tsukihen !== null ? r.has_tsukihen : null,
-      hasOver70: (r.has_over70 === true || r.has_over70 === false) ? r.has_over70 : null,
-      hasShaho: r.has_shaho !== false,
-      hasKoyo: r.has_koyo !== false,
-      hasRisho: (r.has_rishokuhyo === true || r.has_rishokuhyo === false) ? r.has_rishokuhyo : null,
-      remindDates: Array.isArray(r.remind_dates) ? r.remind_dates : [],
-      freeLabels: r.free_labels || {},
-    }));
+    cases = rows.map(rowToCase);
     _lastSync = Date.now();
     setSyncStatus('☁️ 同期済');
   }
@@ -1922,6 +2184,7 @@ async function saveCase(c) {
   const ok = await sbUpdate(c.id, payload);
   if (ok) { _lastSync = Date.now(); setSyncStatus('☁️ 保存済'); }
   else setSyncStatus('⚠️ 保存失敗（ローカルのみ）');
+  return ok;
 }
 
 async function insertCase(c) {
@@ -1967,30 +2230,7 @@ function setSyncStatus(msg) {
 setInterval(async () => {
   const rows = await sbGet();
   if (rows) {
-    cases = rows.map(r => ({
-      ...r,
-      id: String(r.id),
-      checks: r.checks || {},
-      waitFlags: r.wait_flags || {},
-      waitMemo: r.wait_memo || '',
-      tantoLog: r.tanto_log || [],
-      rousaiShoshiki: r.rousai_shoshiki || [],
-      caseMemo: r.case_memo || '',
-      taskMemos: r.task_memos || {},
-      round: r.round || '',
-      hasFuyo: r.ha_fuyo !== false,
-      hasCalc: r.has_calc !== null ? r.has_calc : null,
-      hasTsukihen: r.has_tsukihen !== null ? r.has_tsukihen : null,
-      hasOver70: (r.has_over70 === true || r.has_over70 === false) ? r.has_over70 : null,
-      hasShaho: r.has_shaho !== false,
-      hasKoyo: r.has_koyo !== false,
-      hasRisho: (r.has_rishokuhyo === true || r.has_rishokuhyo === false) ? r.has_rishokuhyo : null,
-      remindDates: Array.isArray(r.remind_dates) ? r.remind_dates : [],
-      freeLabels: r.free_labels || {},
-      freeName: r.free_name || '',
-      procDate: r.proc_date || '',
-      procDate2: r.proc_date2 || '',
-    }));
+    cases = rows.map(rowToCase);
     _lastSync = Date.now();
     setSyncStatus('☁️ 同期済（自動）');
     renderAll();
@@ -2184,7 +2424,7 @@ function renderDash() {
       ${remindRow}
       <div class="dc-bar"><div class="dc-bar-fill" style="width:${pt}%;background:${p.color}"></div></div>
       ${tantoLast}
-      ${c.caseMemo ? '<div style="font-size:11px;color:#92400E;font-weight:700;margin-top:8px;padding:5px 8px;background:#FEF3C7;border-radius:4px;border-left:3px solid #F59E0B;line-height:1.5;">' + esc(c.caseMemo) + '</div>' : ''}
+      ${noteCardHtml(c)}
       <div class="dc-foot">
         <select class="st-sel" onchange="setStatusFromDash('${c.id}',this.value)" onclick="event.stopPropagation()"
           style="background-color:${st.bg};color:${st.color};border-color:${st.color};background-image:${caret(st.color)}">
@@ -2225,7 +2465,7 @@ function exportCsv() {
       stInfo(c.status || 'none').label,
       d === null ? '' : d,
       tanto,
-      (c.caseMemo || '').replace(/\r?\n/g, ' '),
+      (n => n ? (noteHead(n) ? noteHead(n) + '：' : '') + n.text : '')(noteToShow(c)).replace(/\r?\n/g, ' '),
       ''   // 確認欄（印刷して手書きチェック用）
     ].map(csvCell).join(',');
   });
@@ -2375,8 +2615,9 @@ function clearFilters() {
 async function setStatusFromDash(id, val) {
   const c = cases.find(x => x.id === id);
   if (!c) return;
+  const prev = c.status || 'none';
   c.status = val;
-  await saveCase(c);
+  if (await saveCase(c)) await afterStatusChange(c, prev);
   renderDash();
   renderSidebar();
 }
@@ -2413,7 +2654,6 @@ function renderChecklist() {
         ${w.label}
       </label>`
     ).join('');
-    document.getElementById('wait-memo').value = c.waitMemo || '';
     const rds = (c.remindDates || []).slice().sort();
     document.getElementById('remind-list').innerHTML = rds.length
       ? rds.map(d => `<span class="remind-chip">${fmtMD(d)}<button title="この日付を削除" onclick="delRemind('${esc(d)}')">×</button></span>`).join('')
@@ -2430,8 +2670,7 @@ function renderChecklist() {
   document.getElementById('tanto-input').value = '';
 
   // 案件メモパネル
-  const caseMemoEl = document.getElementById('case-memo-input');
-  if (caseMemoEl) caseMemoEl.value = c.caseMemo || '';
+  renderNotes(c);
   const dateEditArea = document.getElementById('proc-date-edit-area');
   // 月変あり/なし選択ボタンの表示
   const tsukihenPanel = document.getElementById('tsukihen-panel');
@@ -2632,8 +2871,9 @@ async function toggleTask(taskId) {
   // 全タスク完了 → 自動で完了提案
   if (all.every(t => c.checks[t.id]) && (c.status||'none') !== 'done') {
     if (confirm('全タスクが完了しました。ステータスを「完了」に変更しますか？')) {
+      const prev = c.status || 'none';
       c.status = 'done';
-      await saveCase(c);
+      if (await saveCase(c)) await afterStatusChange(c, prev);
       renderChecklist();
       renderSidebar();
       toast('✅ 案件を完了にしました');
@@ -2649,8 +2889,9 @@ function toggleNote(taskId) {
 async function setStatusFromCL(val) {
   const c = cases.find(x => x.id === currentId);
   if (!c) return;
+  const prev = c.status || 'none';
   c.status = val;
-  await saveCase(c);
+  if (await saveCase(c)) await afterStatusChange(c, prev);
   renderChecklist();
   renderSidebar();
 }
@@ -3151,35 +3392,12 @@ async function createCase() {
     case_memo: '', task_memos: {}, round: round, ha_fuyo: hasFuyo,
     has_calc: hasCalc, has_tsukihen: null, has_shaho: hasShaho,
     has_koyo: hasKoyo, has_rishokuhyo: hasRisho, remind_dates: [],
-    free_labels: {},
+    free_labels: {}, case_notes: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
   const row = await sbInsert(payload);
   if (row) {
-    const c = {
-      ...row,
-      id: String(row.id),
-      checks: row.checks || {},
-      waitFlags: row.wait_flags || {},
-      waitMemo: row.wait_memo || '',
-      tantoLog: row.tanto_log || [],
-      rousaiShoshiki: row.rousai_shoshiki || [],
-      caseMemo: row.case_memo || '',
-      taskMemos: row.task_memos || {},
-      round: row.round || '',
-      freeName: row.free_name || '',
-      procDate: row.proc_date || '',
-      procDate2: row.proc_date2 || '',
-      hasFuyo: row.ha_fuyo !== false,
-      hasCalc: row.has_calc !== null ? row.has_calc : null,
-      hasTsukihen: row.has_tsukihen !== null ? row.has_tsukihen : null,
-      hasOver70: (row.has_over70 === true || row.has_over70 === false) ? row.has_over70 : null,
-      hasShaho: row.has_shaho !== false,
-      hasKoyo: row.has_koyo !== false,
-      hasRisho: (row.has_rishokuhyo === true || row.has_rishokuhyo === false) ? row.has_rishokuhyo : null,
-      remindDates: Array.isArray(row.remind_dates) ? row.remind_dates : [],
-      freeLabels: row.free_labels || {},
-    };
+    const c = rowToCase(row);
     cases.push(c);
     localStorage.setItem(LS_KEY, JSON.stringify(cases));
     _lastSync = Date.now();
@@ -3297,6 +3515,8 @@ async function restoreData(event) {
                      : (c.has_tsukihen !== undefined ? c.has_tsukihen : null)),
         free_labels: c.freeLabels || c.free_labels || {},
         has_over70: [c.hasOver70, c.has_over70].find(v => v === true || v === false) ?? null,
+        // 古いバックアップ（メモ履歴がない）なら、旧メモから履歴を作って戻します
+        case_notes: notesFromRow(c),
         updated_at: new Date().toISOString(),
       };
       /* 案件がDBに残っていれば上書き、消えていれば同じidで作り直します。
@@ -3416,7 +3636,10 @@ function openPrintWindow() {
     ${tantoLog ? `<span>担当：${tantoLog}</span>` : ''}
   </div>
   <div class="progress"><div class="progress-fill"></div></div>
-  ${c.caseMemo ? `<div style="margin-bottom:10px;padding:6px 8px;background:#FEF3C7;border-left:3px solid #F59E0B;font-size:11px;font-weight:700;color:#92400E;">${c.caseMemo}</div>` : ''}
+  ${sortedNotes(c).length ? `<div style="margin-bottom:10px;padding:6px 8px;background:#FEF3C7;border-left:3px solid #F59E0B;font-size:11px;color:#92400E;">
+    <div style="font-weight:700;margin-bottom:3px;">📝 案件メモ</div>
+    ${sortedNotes(c).map(n => `<div style="margin-top:2px;${n.done ? 'color:#94A3B8;text-decoration:line-through;' : ''}">${n.pinned ? '📌 ' : ''}${n.wait ? '⏳ ' : ''}<b>${esc(noteHead(n))}</b>　${esc(n.text).replace(/\n/g, '<br>')}${n.done ? '（済）' : ''}</div>`).join('')}
+  </div>` : ''}
   <table>
     ${taskRows}
   </table>
