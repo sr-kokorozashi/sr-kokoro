@@ -258,8 +258,13 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
 .note-guide{display:block;font-weight:400;font-size:10px;color:#64748B;margin-top:2px;}
 .note-add{display:flex;gap:6px;align-items:stretch;}
 .note-add .case-memo-input{flex:1;}
-.note-add-btn{background:#2563EB;border:none;color:#fff;padding:0 16px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;}
+.note-add-btn{white-space:nowrap;background:#2563EB;border:none;color:#fff;padding:0 16px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;}
 .note-add-btn:disabled{background:#CBD5E1;cursor:default;}
+.note-add-btn.pending{background:#EA580C;box-shadow:0 0 0 3px rgba(234,88,12,.2);}
+.note-add-btn.pending:hover{background:#C2410C;}
+.note-add-btn:disabled,.note-add-btn.pending:disabled{background:#CBD5E1;box-shadow:none;cursor:default;}
+.case-memo-input.pending{border-color:#EA580C;background:#FFF7ED;}
+.note-pending{font-size:11px;color:#C2410C;font-weight:700;margin-top:4px;}
 .note-wait-hint{font-size:10px;color:#C2410C;margin-top:4px;}
 .wait-note-guide{font-size:10px;color:#92400E;margin-top:8px;}
 .note-list{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
@@ -300,7 +305,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
 
 <div id="nav">
   <div class="brand">⚖️ SR Office</div>
-  <div class="ntab on" id="tab-cl" onclick="showView('d')">📁 手続きチェックリスト</div>
+  <div class="ntab on" id="tab-cl" onclick="guardLeave(() => showView('d'))">📁 手続きチェックリスト</div>
   <div class="ntab" id="tab-gl" onclick="openModal('ov-gl')">📖 用語集</div>
   <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
     <button onclick="backupData()" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:4px 12px;border-radius:5px;cursor:pointer;font-size:11px;font-family:inherit;transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,.2)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">💾 データ保存</button>
@@ -368,7 +373,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
     <div id="vc" style="display:none;">
       <div id="cl-head">
         <div class="cl-r1">
-          <button class="cl-back" onclick="showView('d')">← 一覧へ</button>
+          <button class="cl-back" onclick="guardLeave(() => showView('d'))">← 一覧へ</button>
           <button onclick="openPrintWindow()" style="background:#059669;border:none;color:#fff;padding:4px 12px;border-radius:5px;cursor:pointer;font-size:11px;font-family:inherit;font-weight:700;">🖨️ PDF出力</button>
           <span id="cl-proc-badge"></span>
           <span class="cl-co" id="cl-co"></span>
@@ -444,9 +449,10 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
           <span class="note-guide">新しいことは「追加」で1行ずつ。一覧には 📌 を付けたメモ（なければ最新のメモ）が出ます。終わった内容は「済にする」。</span>
         </label>
         <div class="note-add">
-          <textarea class="case-memo-input" id="note-new" rows="2" placeholder="例：川越ハロワへ郵送済。戻り次第、調査書と一緒に送る" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();addNote();}"></textarea>
+          <textarea class="case-memo-input" id="note-new" rows="2" placeholder="例：川越ハロワへ郵送済。戻り次第、調査書と一緒に送る" oninput="onNoteInput()" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();addNote();}"></textarea>
           <button class="note-add-btn" id="note-add-btn" onclick="addNote()">追加</button>
         </div>
+        <div id="note-pending" class="note-pending" style="display:none;">⚠️ まだ追加されていません。「追加する」を押すと履歴に残ります（Ctrl＋Enter でも追加できます）。</div>
         <div id="note-wait-hint" class="note-wait-hint" style="display:none;">⏳ いまは「書類・情報待ち」なので、追加したメモには「待ち」の印が付きます。待ちが終わったら「済」にできます。</div>
         <div id="note-list" class="note-list"></div>
       </div>
@@ -597,6 +603,20 @@ body{font-family:'Noto Sans JP',sans-serif;background:#F1F5F9;min-height:100vh;f
       <button class="gl-x" onclick="closeModal('ov-gl')">×</button>
     </div>
     <div class="gl-box" id="gl-content"></div>
+  </div>
+</div>
+
+<!-- 未追加メモの確認 -->
+<div class="ov hidden" id="ov-leave">
+  <div class="mbox" style="max-width:440px;">
+    <div class="mt">⚠️ 追加していないメモがあります</div>
+    <div style="font-size:12px;color:#475569;line-height:1.6;">案件メモに書いた内容が、まだ「追加」されていません。</div>
+    <div id="leave-note-text" style="margin-top:8px;padding:6px 9px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;font-size:12px;color:#9A3412;white-space:pre-wrap;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto;"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px;">
+      <button class="bsb" id="leave-add-btn" style="flex:none;" onclick="leaveChoice('add')">追加してから移動する</button>
+      <button class="bcn" style="flex:none;" onclick="leaveChoice('keep')">追加せずに移動する（書きかけはこのパソコンに残ります）</button>
+      <button class="bcn" style="flex:none;border:none;color:#64748B;" onclick="leaveChoice('back')">戻って続きを書く</button>
+    </div>
   </div>
 </div>
 
@@ -761,7 +781,11 @@ const SR_AUTH = (function () {
     const b = document.createElement('button');
     b.id = 'sr-logout';
     b.textContent = (sess.email ? sess.email.split('@')[0] + ' ・ ' : '') + 'ログアウト';
-    b.onclick = () => { if (confirm('ログアウトしますか？')) signOut(); };
+    b.onclick = () => {
+      const go = () => { if (confirm('ログアウトしますか？')) signOut(); };
+      // 案件メモが未追加なら、先に追加するか確認する
+      if (typeof guardLeave === 'function') guardLeave(go); else go();
+    };
     document.body.appendChild(b);
   }
 
@@ -1993,23 +2017,112 @@ async function mutateNotes(c, fn) {
   return true;
 }
 
-async function addNote() {
+/* 保存中にもう一度呼ばれたら（追加ボタン連打・Ctrl+Enter・確認ダイアログ）、
+   新しく保存せず、いま進んでいる保存の結果を待ちます（二重登録を防ぐ） */
+let _addingNote = null;
+function addNote() {
+  if (_addingNote) return _addingNote;
+  _addingNote = _addNote().finally(() => { _addingNote = null; });
+  return _addingNote;
+}
+async function _addNote() {
   const c = cases.find(x => x.id === currentId);
-  if (!c) return;
+  if (!c) return false;
   const el = document.getElementById('note-new');
   const text = (el.value || '').trim();
-  if (!text) { toast('メモを入力してください'); el.focus(); return; }
+  if (!text) { toast('メモを入力してください'); el.focus(); return false; }
   const note = { id: newNoteId(), at: new Date().toISOString(), author: currentAuthor(c),
     text, pinned: false, done: false, wait: (c.status || 'none') === 'wait' };
   const btn = document.getElementById('note-add-btn');
   btn.disabled = true;
   const ok = await mutateNotes(c, list => list.concat(note));
   btn.disabled = false;
-  if (!ok) return;
-  el.value = '';
+  if (!ok) return false;
+  // 保存した内容と入力欄が同じときだけ空にする（保存中に書き足した分は残す）。
+  // 追加中に別の案件へ移っていたら、いまの入力欄には触らない
+  if (currentId === c.id) {
+    if (el.value.trim() === text) { el.value = ''; clearNoteDraft(c.id); }
+    else saveNoteDraft();
+  } else if (loadNoteDraft(c.id).trim() === text) {
+    clearNoteDraft(c.id);
+  }
+  updateNoteDraftUi();
   renderChecklist(); renderSidebar();
   toast(note.wait ? '⏳ 待ちのメモとして記録しました' : '📝 メモを記録しました');
+  return true;
 }
+
+// ============================================================
+// 案件メモの押し忘れ対策
+//  ・入力中は「追加」ボタンをオレンジにして「未追加」と表示
+//  ・書きかけのまま一覧や別の案件へ移ろうとしたら確認
+//  ・書きかけはこのパソコンに一時保存し、次に開いたとき入力欄に戻す
+// ============================================================
+function noteDraftKey(id) { return LS_KEY + '-note-draft-' + id; }
+function loadNoteDraft(id) { try { return localStorage.getItem(noteDraftKey(id)) || ''; } catch (e) { return ''; } }
+function clearNoteDraft(id) { try { localStorage.removeItem(noteDraftKey(id)); } catch (e) {} }
+function saveNoteDraft() {
+  if (!currentId) return;
+  const v = document.getElementById('note-new').value;
+  try {
+    if (v.trim()) localStorage.setItem(noteDraftKey(currentId), v);
+    else localStorage.removeItem(noteDraftKey(currentId));
+  } catch (e) {}
+}
+function hasPendingNote() {
+  if (viewMode !== 'c' || !currentId) return false;
+  const el = document.getElementById('note-new');
+  return !!(el && el.value.trim());
+}
+function updateNoteDraftUi() {
+  const el = document.getElementById('note-new');
+  const pending = !!(el && el.value.trim());
+  const btn = document.getElementById('note-add-btn');
+  if (btn) { btn.classList.toggle('pending', pending); btn.textContent = pending ? '追加する（未追加）' : '追加'; }
+  if (el) el.classList.toggle('pending', pending);
+  const w = document.getElementById('note-pending');
+  if (w) w.style.display = pending ? '' : 'none';
+}
+function onNoteInput() { saveNoteDraft(); updateNoteDraftUi(); }
+/* 案件を開いたとき：その案件の書きかけを入力欄に戻す */
+function restoreNoteDraft(id) {
+  const el = document.getElementById('note-new');
+  if (!el) return;
+  el.value = loadNoteDraft(id);
+  updateNoteDraftUi();
+}
+/* 一覧や別の案件へ移る前の確認。go() が移動の処理 */
+let _leaveGo = null;
+function guardLeave(go) {
+  if (!hasPendingNote()) { go(); return; }
+  _leaveGo = go;
+  const el = document.getElementById('note-new');
+  document.getElementById('leave-note-text').textContent = el.value.trim();
+  openModal('ov-leave');
+}
+async function leaveChoice(kind) {
+  const go = _leaveGo;
+  if (kind === 'back') { _leaveGo = null; closeModal('ov-leave'); document.getElementById('note-new').focus(); return; }
+  if (kind === 'add') {
+    const b = document.getElementById('leave-add-btn');
+    b.disabled = true;
+    const ok = await addNote();
+    b.disabled = false;
+    if (!ok) return;            // 保存できなければ移動しない（ダイアログは開いたまま）
+  }
+  // 'keep'：下書きは保存済みなので、入力欄を空にして移動（次に開いたとき入力欄に戻る）
+  if (kind === 'keep') {
+    saveNoteDraft();
+    document.getElementById('note-new').value = '';
+    updateNoteDraftUi();
+  }
+  _leaveGo = null;
+  closeModal('ov-leave');
+  if (go) go();
+}
+window.addEventListener('beforeunload', e => {
+  if (hasPendingNote()) { saveNoteDraft(); e.preventDefault(); e.returnValue = ''; }
+});
 async function togglePinNote(nid) {
   const c = cases.find(x => x.id === currentId);
   if (!c) return;
@@ -2216,6 +2329,7 @@ async function insertCase(c) {
 }
 
 async function removeCase(id) {
+  clearNoteDraft(id);
   cases = cases.filter(c => c.id !== id);
   localStorage.setItem(LS_KEY, JSON.stringify(cases));
   await sbDelete(id);
@@ -2250,10 +2364,15 @@ function showView(v) {
 }
 
 function openChecklist(id) {
+  if (viewMode === 'c' && currentId && currentId !== id) { guardLeave(() => _openChecklist(id)); return; }
+  _openChecklist(id);
+}
+function _openChecklist(id) {
   currentId = id;
   expanded = {};
   const rdEl = document.getElementById('remind-date');
   if (rdEl) rdEl.value = '';
+  restoreNoteDraft(id);
   showView('c');
   renderSidebar();
 }
@@ -2627,7 +2746,13 @@ async function setStatusFromDash(id, val) {
 // ============================================================
 function renderChecklist() {
   const c = cases.find(x => x.id === currentId);
-  if (!c) { showView('d'); return; }
+  if (!c) {
+    // 他の人が削除して自動同期で消えた場合など
+    if (currentId) clearNoteDraft(currentId);
+    const ne = document.getElementById('note-new');
+    if (ne) { ne.value = ''; updateNoteDraftUi(); }
+    showView('d'); return;
+  }
   const p = gp(c), all = allTasks(c), dn = all.filter(t => c.checks[t.id]).length, pt = all.length ? Math.round(dn/all.length*100) : 0;
   const st = stInfo(c.status||'none');
 
@@ -3438,7 +3563,8 @@ function openModal(id) {
 }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 document.querySelectorAll('.ov').forEach(el => {
-  el.addEventListener('click', e => { if (e.target === el) el.classList.add('hidden'); });
+  // 未追加メモの確認（ov-leave）は外側クリックでは閉じない（選択肢のボタンで閉じる）
+  el.addEventListener('click', e => { if (e.target === el && el.id !== 'ov-leave') el.classList.add('hidden'); });
 });
 
 // ============================================================
